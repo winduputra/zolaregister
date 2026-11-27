@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ClassScheduleController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TutorController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,5 +33,7 @@ Route::middleware(['auth'])->group(function () {
     // Admin & Owner only routes
     Route::middleware(['role:admin,owner'])->group(function () {
         Route::resource('tutors', TutorController::class);
+        Route::resource('students', StudentController::class)->except(['show']);
+        Route::resource('schedules', ClassScheduleController::class)->except(['show']);
     });
 });

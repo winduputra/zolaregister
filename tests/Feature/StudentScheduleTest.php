@@ -1,0 +1,200 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ClassSchedule;
+use App\Models\Student;
+use App\Models\Subject;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class StudentScheduleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function admin(): User
+    {
+        return User::create([
+            'name' => 'Admin Test',
+            'email' => 'admin-test@zola.com',
+            'password' => bcrypt('password'),
+            'role' => 'admin',
+        ]);
+    }
+
+    public function test_admin_can_create_student_with_subject(): void
+    {
+        $calistung = Subject::create(['name' => 'Calistung']);
+
+        $response = $this->actingAs($this->admin())->post(route('students.store'), [
+            'name' => 'Ahmad Fauzi',
+            'subject_id' => $calistung->id,
+        ]);
+
+        $response->assertRedirect(route('students.index'));
+
+        $student = Student::where('name', 'Ahmad Fauzi')->firstOrFail();
+
+        $this->assertDatabaseHas('student_subject', [
+            'student_id' => $student->id,
+            'subject_id' => $calistung->id,
+        ]);
+        $this->assertCount(1, $student->subjects);
+    }
+
+    public function test_schedule_requires_student_with_subject(): void
+    {
+        $student = Student::create(['name' => 'Siti']);
+
+        $response = $this->actingAs($this->admin())
+            ->from(route('schedules.create'))
+            ->post(route('schedules.store'), [
+                'student_id' => $student->id,
+                'day_of_week' => 'senin',
+                'start_time' => '08:00',
+            ]);
+
+        $response->assertSessionHasErrors('student_id');
+        $this->assertDatabaseCount('class_schedules', 0);
+    }
+
+    public function test_schedule_subject_is_taken_from_student(): void
+    {
+        $student = Student::create(['name' => 'Rina']);
+        $subject = Subject::create(['name' => 'Mengaji']);
+        $student->subjects()->attach($subject);
+
+        $response = $this->actingAs($this->admin())->post(route('schedules.store'), [
+            'student_id' => $student->id,
+            'day_of_week' => 'rabu',
+            'start_time' => '10:00',
+            // Stale/manipulated end times must be ignored: class is always 90 minutes.
+            'end_time' => '11:00',
+        ]);
+
+        $response->assertRedirect(route('schedules.index'));
+        $this->assertDatabaseHas('class_schedules', [
+            'student_id' => $student->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'rabu',
+        ]);
+
+        $schedule = ClassSchedule::where('student_id', $student->id)->firstOrFail();
+        $this->assertSame('10:00 - 11:30', $schedule->time_range);
+    }
+
+    public function test_overlapping_schedule_is_rejected(): void
+    {
+        $student = Student::create(['name' => 'Budi']);
+        $subject = Subject::create(['name' => 'Calistung']);
+        $student->subjects()->attach($subject);
+
+        ClassSchedule::create([
+            'student_id' => $student->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:30',
+        ]);
+
+        $response = $this->actingAs($this->admin())
+            ->from(route('schedules.create'))
+            ->post(route('schedules.store'), [
+                'student_id' => $student->id,
+                'day_of_week' => 'senin',
+                'start_time' => '09:00',
+            ]);
+
+        $response->assertSessionHasErrors('start_time');
+        $this->assertDatabaseCount('class_schedules', 1);
+    }
+
+    public function test_updating_student_subject_updates_existing_schedules(): void
+    {
+        $admin = $this->admin();
+        $oldSubject = Subject::create(['name' => 'Calistung']);
+        $newSubject = Subject::create(['name' => 'Mengaji']);
+        $student = Student::create(['name' => 'Dewi']);
+        $student->subjects()->attach($oldSubject);
+
+        ClassSchedule::create([
+            'student_id' => $student->id,
+            'subject_id' => $oldSubject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:00',
+        ]);
+
+        $this->actingAs($admin)->put(route('students.update', $student), [
+            'name' => 'Dewi',
+            'subject_id' => $newSubject->id,
+        ])->assertRedirect(route('students.index'));
+
+        $this->assertDatabaseHas('class_schedules', [
+            'student_id' => $student->id,
+            'subject_id' => $newSubject->id,
+        ]);
+    }
+
+    public function test_admin_can_view_student_and_schedule_pages(): void
+    {
+        $this->withoutVite();
+
+        $admin = $this->admin();
+        $student = Student::create(['name' => 'Dewi']);
+        $subject = Subject::create(['name' => 'Calistung']);
+        $student->subjects()->attach($subject);
+
+        $schedule = ClassSchedule::create([
+            'student_id' => $student->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'kamis',
+            'start_time' => '13:00',
+            'end_time' => '14:30',
+        ]);
+
+        $this->actingAs($admin)->get(route('students.index'))->assertOk();
+        $this->actingAs($admin)->get(route('students.create'))->assertOk();
+        $this->actingAs($admin)->get(route('students.edit', $student))->assertOk();
+        $this->actingAs($admin)->get(route('schedules.index'))->assertOk();
+        $this->actingAs($admin)->get(route('schedules.create'))->assertOk();
+        $this->actingAs($admin)->get(route('schedules.edit', $schedule))->assertOk();
+    }
+
+    public function test_schedule_forms_use_24_hour_start_time_select_with_automatic_end_time(): void
+    {
+        $this->withoutVite();
+
+        $admin = $this->admin();
+        $student = Student::create(['name' => 'Dewi']);
+        $subject = Subject::create(['name' => 'Calistung']);
+        $student->subjects()->attach($subject);
+
+        $schedule = ClassSchedule::create([
+            'student_id' => $student->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'kamis',
+            'start_time' => '13:00',
+            'end_time' => '14:30',
+        ]);
+
+        $this->actingAs($admin)->get(route('schedules.create'))
+            ->assertOk()
+            ->assertSee('name="start_time"', false)
+            ->assertSee('id="time-range-display"', false)
+            ->assertSee('07:00')
+            ->assertSee('21:30')
+            ->assertSee('90 menit')
+            ->assertSee('Format 24 jam')
+            ->assertDontSee('name="end_time"', false)
+            ->assertDontSee('type="time"', false);
+
+        $this->actingAs($admin)->get(route('schedules.edit', $schedule))
+            ->assertOk()
+            ->assertSee('name="start_time"', false)
+            ->assertSee('value="13:00" selected', false)
+            ->assertDontSee('name="end_time"', false)
+            ->assertDontSee('type="time"', false);
+    }
+}

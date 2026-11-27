@@ -53,5 +53,8 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
         }
+
+        // Create Subjects (mata pelajaran)
+        $this->call(SubjectSeeder::class);
     }
 }
