@@ -172,7 +172,9 @@ class StudentScheduleTest extends TestCase
         $this->actingAs($admin)->get(route('students.index'))->assertOk();
         $this->actingAs($admin)->get(route('students.create'))->assertOk();
         $this->actingAs($admin)->get(route('students.edit', $student))->assertOk();
-        $this->actingAs($admin)->get(route('schedules.index'))->assertOk();
+        $this->actingAs($admin)->get(route('schedules.index'))
+            ->assertOk()
+            ->assertSee('background-color: #059669', false);
         $this->actingAs($admin)->get(route('schedules.create'))->assertOk();
         $this->actingAs($admin)->get(route('schedules.edit', $schedule))->assertOk();
     }

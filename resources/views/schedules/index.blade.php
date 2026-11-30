@@ -6,42 +6,42 @@
     @php
         $palette = [
             'Pra Calistung' => [
-                'card' => 'bg-rose-500 hover:bg-rose-600',
-                'header' => 'bg-rose-500',
-                'soft' => 'bg-rose-50 text-rose-700 border-rose-200',
-                'dot' => 'bg-rose-500',
+                'hex' => '#f43f5e',
+                'soft_hex' => '#fff1f2',
+                'text_hex' => '#be123c',
+                'border_hex' => '#fecdd3',
             ],
             'Bahasa Inggris' => [
-                'card' => 'bg-violet-600 hover:bg-violet-700',
-                'header' => 'bg-violet-600',
-                'soft' => 'bg-violet-50 text-violet-700 border-violet-200',
-                'dot' => 'bg-violet-600',
+                'hex' => '#7c3aed',
+                'soft_hex' => '#f5f3ff',
+                'text_hex' => '#6d28d9',
+                'border_hex' => '#ddd6fe',
             ],
             'Semapel' => [
-                'card' => 'bg-amber-700 hover:bg-amber-800',
-                'header' => 'bg-amber-700',
-                'soft' => 'bg-amber-50 text-amber-700 border-amber-200',
-                'dot' => 'bg-amber-700',
+                'hex' => '#b45309',
+                'soft_hex' => '#fffbeb',
+                'text_hex' => '#b45309',
+                'border_hex' => '#fde68a',
             ],
             'Calistung' => [
-                'card' => 'bg-emerald-600 hover:bg-emerald-700',
-                'header' => 'bg-emerald-600',
-                'soft' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                'dot' => 'bg-emerald-600',
+                'hex' => '#059669',
+                'soft_hex' => '#ecfdf5',
+                'text_hex' => '#047857',
+                'border_hex' => '#a7f3d0',
             ],
             'Mengaji' => [
-                'card' => 'bg-sky-600 hover:bg-sky-700',
-                'header' => 'bg-sky-600',
-                'soft' => 'bg-sky-50 text-sky-700 border-sky-200',
-                'dot' => 'bg-sky-600',
+                'hex' => '#0284c7',
+                'soft_hex' => '#f0f9ff',
+                'text_hex' => '#0369a1',
+                'border_hex' => '#bae6fd',
             ],
         ];
 
         $fallback = [
-            'card' => 'bg-primary-600 hover:bg-primary-700',
-            'header' => 'bg-primary-600',
-            'soft' => 'bg-primary-50 text-primary-700 border-primary-200',
-            'dot' => 'bg-primary-600',
+            'hex' => '#4c6ef5',
+            'soft_hex' => '#f0f4ff',
+            'text_hex' => '#4263eb',
+            'border_hex' => '#bac8ff',
         ];
     @endphp
 
@@ -79,8 +79,9 @@
 
     <div class="mb-4 flex gap-2 overflow-x-auto pb-1 lg:mb-5">
         @foreach($palette as $subjectName => $colors)
-            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold {{ $colors['soft'] }}">
-                <span class="h-2 w-2 rounded-full {{ $colors['dot'] }}"></span>
+            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold"
+                  style="background-color: {{ $colors['soft_hex'] }}; color: {{ $colors['text_hex'] }}; border-color: {{ $colors['border_hex'] }};">
+                <span class="h-2 w-2 rounded-full" style="background-color: {{ $colors['hex'] }}"></span>
                 {{ $subjectName }}
             </span>
         @endforeach
@@ -125,8 +126,8 @@
                                         'colors' => $colors,
                                     ]);
                                 @endphp
-                                <div class="schedule-slot group absolute cursor-pointer overflow-hidden rounded-xl border border-black/10 p-2 text-left text-white shadow-md transition hover:z-20 hover:shadow-xl {{ $colors['card'] }}"
-                                     style="top: {{ $slot['top'] }}%; height: {{ $slot['height'] }}%; left: calc({{ $slot['lane'] * (100 / $slot['lane_count']) }}% + 3px); width: calc({{ 100 / $slot['lane_count'] }}% - 6px);"
+                                <div class="schedule-slot group absolute cursor-pointer overflow-hidden rounded-xl border border-black/10 p-2 text-left text-white shadow-md transition hover:z-20 hover:shadow-xl"
+                                     style="background-color: {{ $colors['hex'] }}; top: {{ $slot['top'] }}%; height: {{ $slot['height'] }}%; left: calc({{ $slot['lane'] * (100 / $slot['lane_count']) }}% + 3px); width: calc({{ 100 / $slot['lane_count'] }}% - 6px);"
                                      data-slot="{{ json_encode($slotData) }}"
                                      tabindex="0"
                                      role="button"
@@ -150,7 +151,7 @@
                             @endforeach
 
                             @if($slotsByDay[$key]->isEmpty())
-                                <div class="absolute inset-x-2 top-4 rounded-xl border border-dashed border-gray-200/80 bg-white/60 px-2 py-2 text-center text-[10px] font-medium text-gray-300">
+                                <div class="absolute inset-x-2 top-4 rounded-xl border border-dashed border-gray-300 bg-white/90 px-2 py-2 text-center text-[10px] font-medium text-gray-400">
                                     Kosong
                                 </div>
                             @endif
@@ -187,7 +188,8 @@
                             'colors' => $colors,
                         ]);
                     @endphp
-                    <div class="schedule-slot relative cursor-pointer overflow-hidden rounded-2xl p-4 text-white shadow-md transition active:scale-[0.99] {{ $colors['card'] }}"
+                    <div class="schedule-slot relative cursor-pointer overflow-hidden rounded-2xl p-4 text-white shadow-md transition active:scale-[0.99]"
+                         style="background-color: {{ $colors['hex'] }};"
                          data-slot="{{ json_encode($slotData) }}"
                          tabindex="0"
                          role="button"
@@ -282,7 +284,7 @@
     <div id="slot-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="slot-subject">
         <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" data-close-modal></div>
         <div class="absolute inset-x-0 bottom-0 max-h-[94vh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
-            <div id="slot-header" class="px-5 py-4 text-white">
+            <div id="slot-header" class="px-5 py-4 text-white" style="background-color: #4c6ef5;">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h3 id="slot-subject" class="truncate text-lg font-bold"></h3>
@@ -357,6 +359,12 @@
         }
         .schedule-canvas {
             height: 1000px;
+        }
+        .schedule-slot {
+            background-color: #4c6ef5;
+        }
+        .schedule-slot:hover {
+            filter: brightness(0.94);
         }
         .day-tab.is-active {
             background-color: var(--color-primary-600);
@@ -481,7 +489,8 @@
             activeSlot = slot;
 
             const header = document.getElementById('slot-header');
-            header.className = `px-5 py-4 text-white ${slot.colors?.header ?? ''}`;
+            header.className = 'px-5 py-4 text-white';
+            header.style.backgroundColor = slot.colors?.hex ?? '#4c6ef5';
 
             document.getElementById('slot-subject').textContent = slot.subject ?? 'Kelas';
             document.getElementById('slot-time').textContent = `${slot.day_label ?? ''}, ${slot.start} - ${slot.end}`;
@@ -515,7 +524,10 @@
                 : `${slot.day_label ?? ''}, mulai ${slot.start}`;
 
             if (slot.subject) {
-                addSubjectChip.className = `mt-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${slot.colors?.soft ?? ''}`;
+                addSubjectChip.className = 'mt-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold';
+                addSubjectChip.style.backgroundColor = slot.colors?.soft_hex ?? '#f0f4ff';
+                addSubjectChip.style.color = slot.colors?.text_hex ?? '#4263eb';
+                addSubjectChip.style.borderColor = slot.colors?.border_hex ?? '#bac8ff';
                 addSubjectChip.textContent = slot.subject;
                 addSubjectChip.classList.remove('hidden');
             } else {
