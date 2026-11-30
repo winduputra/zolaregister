@@ -169,7 +169,10 @@ class StudentScheduleTest extends TestCase
             'end_time' => '14:30',
         ]);
 
-        $this->actingAs($admin)->get(route('students.index'))->assertOk();
+        $this->actingAs($admin)->get(route('students.index'))
+            ->assertOk()
+            ->assertSee('md:hidden', false)
+            ->assertSee('Tambah', false);
         $this->actingAs($admin)->get(route('students.create'))->assertOk();
         $this->actingAs($admin)->get(route('students.edit', $student))->assertOk();
         $this->actingAs($admin)->get(route('schedules.index'))
