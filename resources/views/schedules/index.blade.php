@@ -87,34 +87,35 @@
     </div>
 
     {{-- Desktop weekly timeline --}}
-    <div class="hidden overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm lg:block">
-        <div class="overflow-x-auto">
-            <div class="min-w-[1120px]">
-                <div class="grid border-b border-gray-100 bg-gray-50/50" style="grid-template-columns: 64px repeat(7, minmax(0, 1fr));">
-                    <div class="px-2 py-3"></div>
-                    @foreach($days as $key => $label)
-                        <div class="border-l border-gray-100 px-2 py-3 text-center {{ $key === $todayKey ? 'bg-primary-50/70' : '' }}">
-                            <p class="text-[11px] font-bold uppercase tracking-wider {{ $key === $todayKey ? 'text-primary-700' : 'text-gray-500' }}">{{ $label }}</p>
-                            <p class="text-[11px] font-medium {{ $key === $todayKey ? 'text-primary-600' : 'text-gray-400' }}">{{ $weekDates[$key] }}</p>
-                        </div>
-                    @endforeach
-                </div>
-
-                <div class="grid" style="grid-template-columns: 64px repeat(7, minmax(0, 1fr));">
-                    <div class="relative h-[1000px]">
-                        @for($minutes = 420; $minutes < 1380; $minutes += 30)
-                            @php
-                                $timeLabel = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
-                            @endphp
-                            <div class="absolute right-2 -translate-y-1/2 text-[10px] font-medium text-gray-400" style="top: {{ (($minutes - 420) / 960) * 100 }}%">
-                                {{ $timeLabel }}
+    <div class="hidden lg:block">
+        <div class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+            <div class="schedule-scroll overflow-auto">
+                <div class="min-w-[1120px]">
+                    <div class="sticky top-0 z-30 grid border-b border-gray-100 bg-gray-50" style="grid-template-columns: 64px repeat(7, minmax(0, 1fr));">
+                        <div class="sticky left-0 z-20 bg-gray-50 px-2 py-3"></div>
+                        @foreach($days as $key => $label)
+                            <div class="border-l border-gray-100 px-2 py-3 text-center {{ $key === $todayKey ? 'bg-primary-50' : 'bg-gray-50' }}">
+                                <p class="text-[11px] font-bold uppercase tracking-wider {{ $key === $todayKey ? 'text-primary-700' : 'text-gray-500' }}">{{ $label }}</p>
+                                <p class="text-[11px] font-medium {{ $key === $todayKey ? 'text-primary-600' : 'text-gray-400' }}">{{ $weekDates[$key] }}</p>
                             </div>
-                        @endfor
+                        @endforeach
                     </div>
 
-                    @foreach($days as $key => $label)
-                        <div class="relative h-[1000px] border-l border-gray-100 {{ $key === 'sabtu' || $key === 'minggu' ? 'bg-gray-50/40' : '' }}"
-                             style="background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px); background-size: 100% 3.125%;">
+                    <div class="grid" style="grid-template-columns: 64px repeat(7, minmax(0, 1fr));">
+                        <div class="schedule-canvas sticky left-0 z-20 border-r border-gray-100 bg-white">
+                            @for($minutes = 420; $minutes < 1380; $minutes += 30)
+                                @php
+                                    $timeLabel = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+                                @endphp
+                                <div class="absolute right-2 -translate-y-1/2 text-[10px] font-medium text-gray-400" style="top: {{ (($minutes - 420) / 960) * 100 }}%;{{ $minutes === 420 ? ' transform: translateY(2px);' : '' }}">
+                                    {{ $timeLabel }}
+                                </div>
+                            @endfor
+                        </div>
+
+                        @foreach($days as $key => $label)
+                            <div class="schedule-canvas relative border-l border-gray-100 {{ $key === 'sabtu' || $key === 'minggu' ? 'bg-gray-50/40' : '' }}"
+                                 style="background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px); background-size: 100% 3.125%;">
                             @foreach($slotsByDay[$key] as $slot)
                                 @php
                                     $colors = $palette[$slot['subject']] ?? $fallback;
@@ -155,6 +156,7 @@
                             @endif
                         </div>
                     @endforeach
+                    </div>
                 </div>
             </div>
         </div>
@@ -349,6 +351,13 @@
     </div>
 
     <style>
+        .schedule-scroll {
+            height: clamp(420px, calc(100vh - 13rem), 860px);
+            scrollbar-gutter: stable;
+        }
+        .schedule-canvas {
+            height: 1000px;
+        }
         .day-tab.is-active {
             background-color: var(--color-primary-600);
             border-color: var(--color-primary-600);
