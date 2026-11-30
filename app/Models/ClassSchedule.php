@@ -17,7 +17,7 @@ class ClassSchedule extends Model
         'minggu' => 'Minggu',
     ];
 
-    public const DURATION_MINUTES = 90;
+    public const DEFAULT_DURATION_MINUTES = 90;
 
     /**
      * Half-hour slots available for class start time (24-hour format).

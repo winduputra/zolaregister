@@ -3,71 +3,611 @@
 @section('title', 'Jadwal Kelas')
 
 @section('content')
-    <div class="mb-5 lg:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    @php
+        $palette = [
+            'Pra Calistung' => [
+                'card' => 'bg-rose-500 hover:bg-rose-600',
+                'header' => 'bg-rose-500',
+                'soft' => 'bg-rose-50 text-rose-700 border-rose-200',
+                'dot' => 'bg-rose-500',
+            ],
+            'Bahasa Inggris' => [
+                'card' => 'bg-violet-600 hover:bg-violet-700',
+                'header' => 'bg-violet-600',
+                'soft' => 'bg-violet-50 text-violet-700 border-violet-200',
+                'dot' => 'bg-violet-600',
+            ],
+            'Semapel' => [
+                'card' => 'bg-amber-700 hover:bg-amber-800',
+                'header' => 'bg-amber-700',
+                'soft' => 'bg-amber-50 text-amber-700 border-amber-200',
+                'dot' => 'bg-amber-700',
+            ],
+            'Calistung' => [
+                'card' => 'bg-emerald-600 hover:bg-emerald-700',
+                'header' => 'bg-emerald-600',
+                'soft' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'dot' => 'bg-emerald-600',
+            ],
+            'Mengaji' => [
+                'card' => 'bg-sky-600 hover:bg-sky-700',
+                'header' => 'bg-sky-600',
+                'soft' => 'bg-sky-50 text-sky-700 border-sky-200',
+                'dot' => 'bg-sky-600',
+            ],
+        ];
+
+        $fallback = [
+            'card' => 'bg-primary-600 hover:bg-primary-700',
+            'header' => 'bg-primary-600',
+            'soft' => 'bg-primary-50 text-primary-700 border-primary-200',
+            'dot' => 'bg-primary-600',
+        ];
+    @endphp
+
+    <input type="hidden" id="page-csrf" value="{{ csrf_token() }}">
+
+    <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:mb-8">
         <div>
-            <h2 class="text-xl lg:text-2xl font-bold text-gray-900">Jadwal Kelas</h2>
-            <p class="text-gray-500 mt-0.5 text-sm lg:text-[15px]">Atur jadwal satu minggu, otomatis berlaku untuk minggu-minggu berikutnya.</p>
+            <div class="mb-1 flex items-center gap-2">
+                <h2 class="text-xl font-bold text-gray-900 lg:text-2xl">Jadwal Kelas</h2>
+                <span class="rounded-full bg-primary-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-primary-700">Mingguan</span>
+            </div>
+            <p class="text-sm text-gray-500 lg:text-[15px]">
+                {{ $weekRange }} · Ketuk kartu untuk edit atau hapus, tombol <span class="font-semibold text-gray-700">+ Anak</span> untuk menambah murid.
+            </p>
         </div>
         <a href="{{ route('schedules.create') }}"
-           class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary-600 text-white text-sm font-semibold shadow-md shadow-primary-500/20 hover:bg-primary-700 active:scale-[0.98] transition-all duration-200">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+           class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-primary-500/20 transition-all duration-200 hover:bg-primary-700 active:scale-[0.98] sm:w-auto">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
             </svg>
             Tambah Jadwal
         </a>
     </div>
 
-    <div class="mb-5 flex items-start gap-2.5 px-4 py-3 rounded-xl bg-primary-50/60 border border-primary-100 text-primary-700 text-sm">
-        <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-        <p>Cukup atur jadwal untuk satu minggu. Pola yang sama dipakai setiap minggu dan bisa diubah kapan saja.</p>
-    </div>
+    @if($errors->any())
+        <div class="mb-4 rounded-xl border border-danger-100 bg-danger-50 p-4 text-sm text-danger-600">
+            <p class="font-bold">Periksa kembali jadwal:</p>
+            <ul class="mt-1 list-disc pl-5">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-4">
-        @foreach($days as $key => $label)
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col">
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="text-sm font-black text-gray-900">{{ $label }}</h3>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                        {{ ($schedules[$key] ?? collect())->count() }} kelas
-                    </span>
-                </div>
-                <div class="space-y-2.5 flex-1">
-                    @forelse($schedules[$key] ?? [] as $schedule)
-                        <div class="rounded-xl border border-gray-100 bg-gray-50/50 p-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-black text-primary-700">{{ $schedule->time_range }}</span>
-                                <div class="flex items-center gap-1">
-                                    <a href="{{ route('schedules.edit', $schedule) }}"
-                                       class="p-1.5 rounded-lg text-gray-400 hover:text-primary-600 hover:bg-primary-50 transition-colors" title="Edit jadwal">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                        </svg>
-                                    </a>
-                                    <form method="POST" action="{{ route('schedules.destroy', $schedule) }}"
-                                          onsubmit="return confirm('Hapus jadwal ini?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                                class="p-1.5 rounded-lg text-gray-400 hover:text-danger-500 hover:bg-danger-50 transition-colors" title="Hapus jadwal">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                            </svg>
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                            <p class="text-sm font-bold text-gray-900 mt-1.5 truncate">{{ $schedule->student->name }}</p>
-                            <span class="inline-flex items-center mt-1 px-2 py-0.5 rounded-md bg-primary-50 text-primary-700 text-[10px] font-bold">
-                                {{ $schedule->subject->name }}
-                            </span>
-                        </div>
-                    @empty
-                        <p class="text-xs text-gray-400 italic py-2">Belum ada jadwal.</p>
-                    @endforelse
-                </div>
-            </div>
+    <div class="mb-4 flex gap-2 overflow-x-auto pb-1 lg:mb-5">
+        @foreach($palette as $subjectName => $colors)
+            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold {{ $colors['soft'] }}">
+                <span class="h-2 w-2 rounded-full {{ $colors['dot'] }}"></span>
+                {{ $subjectName }}
+            </span>
         @endforeach
     </div>
+
+    {{-- Desktop weekly timeline --}}
+    <div class="hidden overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm lg:block">
+        <div class="overflow-x-auto">
+            <div class="min-w-[1120px]">
+                <div class="grid border-b border-gray-100 bg-gray-50/50" style="grid-template-columns: 64px repeat(7, minmax(0, 1fr));">
+                    <div class="px-2 py-3"></div>
+                    @foreach($days as $key => $label)
+                        <div class="border-l border-gray-100 px-2 py-3 text-center {{ $key === $todayKey ? 'bg-primary-50/70' : '' }}">
+                            <p class="text-[11px] font-bold uppercase tracking-wider {{ $key === $todayKey ? 'text-primary-700' : 'text-gray-500' }}">{{ $label }}</p>
+                            <p class="text-[11px] font-medium {{ $key === $todayKey ? 'text-primary-600' : 'text-gray-400' }}">{{ $weekDates[$key] }}</p>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="grid" style="grid-template-columns: 64px repeat(7, minmax(0, 1fr));">
+                    <div class="relative h-[1000px]">
+                        @for($minutes = 420; $minutes < 1380; $minutes += 30)
+                            @php
+                                $timeLabel = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+                            @endphp
+                            <div class="absolute right-2 -translate-y-1/2 text-[10px] font-medium text-gray-400" style="top: {{ (($minutes - 420) / 960) * 100 }}%">
+                                {{ $timeLabel }}
+                            </div>
+                        @endfor
+                    </div>
+
+                    @foreach($days as $key => $label)
+                        <div class="relative h-[1000px] border-l border-gray-100 {{ $key === 'sabtu' || $key === 'minggu' ? 'bg-gray-50/40' : '' }}"
+                             style="background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px); background-size: 100% 3.125%;">
+                            @foreach($slotsByDay[$key] as $slot)
+                                @php
+                                    $colors = $palette[$slot['subject']] ?? $fallback;
+                                    $slotData = array_merge($slot, [
+                                        'day' => $key,
+                                        'day_label' => $label,
+                                        'colors' => $colors,
+                                    ]);
+                                @endphp
+                                <div class="schedule-slot group absolute cursor-pointer overflow-hidden rounded-xl border border-black/10 p-2 text-left text-white shadow-md transition hover:z-20 hover:shadow-xl {{ $colors['card'] }}"
+                                     style="top: {{ $slot['top'] }}%; height: {{ $slot['height'] }}%; left: calc({{ $slot['lane'] * (100 / $slot['lane_count']) }}% + 3px); width: calc({{ 100 / $slot['lane_count'] }}% - 6px);"
+                                     data-slot="{{ json_encode($slotData) }}"
+                                     tabindex="0"
+                                     role="button"
+                                     aria-label="Kelas {{ $slot['subject'] }} {{ $slot['start'] }} sampai {{ $slot['end'] }}">
+                                    <p class="truncate text-[12px] font-bold leading-tight xl:text-[13px]">{{ $slot['subject'] }}</p>
+                                    <p class="mt-0.5 inline-block max-w-full truncate border-b border-white/40 pb-0.5 text-[10px] font-semibold text-white/90">
+                                        {{ $slot['start'] }} - {{ $slot['end'] }}
+                                    </p>
+                                    @if($slot['duration'] >= 90)
+                                        <p class="mt-1 truncate text-[9px] font-semibold text-white/80">{{ count($slot['students']) }} siswa</p>
+                                    @endif
+                                    <button type="button"
+                                            data-add-student
+                                            class="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/25 text-white opacity-0 transition hover:bg-white/40 focus:opacity-100 group-hover:opacity-100"
+                                            aria-label="Tambah anak ke kelas ini">
+                                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            @endforeach
+
+                            @if($slotsByDay[$key]->isEmpty())
+                                <div class="absolute inset-x-2 top-4 rounded-xl border border-dashed border-gray-200/80 bg-white/60 px-2 py-2 text-center text-[10px] font-medium text-gray-300">
+                                    Kosong
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Mobile day tabs + stacked cards --}}
+    <div class="lg:hidden">
+        <div class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            @foreach($days as $key => $label)
+                <button type="button"
+                        data-day-tab="{{ $key }}"
+                        class="day-tab flex min-w-[72px] shrink-0 flex-col items-center rounded-xl border border-gray-200 bg-white px-3 py-2 text-center transition {{ $activeDay === $key ? 'is-active' : '' }}">
+                    <span class="text-[10px] font-bold uppercase tracking-wide text-gray-400">{{ $label }}</span>
+                    <span class="text-sm font-extrabold text-gray-900">{{ $weekDates[$key] }}</span>
+                    <span class="day-count mt-0.5 rounded-full bg-gray-100 px-2 text-[10px] font-bold text-gray-500">{{ $slotsByDay[$key]->count() }}</span>
+                </button>
+            @endforeach
+        </div>
+
+        @foreach($days as $key => $label)
+            <div data-day-panel="{{ $key }}" class="{{ $activeDay === $key ? '' : 'hidden' }} space-y-3">
+                @forelse($slotsByDay[$key] as $slot)
+                    @php
+                        $colors = $palette[$slot['subject']] ?? $fallback;
+                        $slotData = array_merge($slot, [
+                            'day' => $key,
+                            'day_label' => $label,
+                            'colors' => $colors,
+                        ]);
+                    @endphp
+                    <div class="schedule-slot relative cursor-pointer overflow-hidden rounded-2xl p-4 text-white shadow-md transition active:scale-[0.99] {{ $colors['card'] }}"
+                         data-slot="{{ json_encode($slotData) }}"
+                         tabindex="0"
+                         role="button"
+                         aria-label="Kelas {{ $slot['subject'] }} {{ $slot['start'] }} sampai {{ $slot['end'] }}">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold">{{ $slot['subject'] }}</p>
+                                <p class="mt-1 text-xs font-semibold text-white/85">{{ $slot['start'] }} - {{ $slot['end'] }}</p>
+                            </div>
+                            <button type="button"
+                                    data-add-student
+                                    class="shrink-0 rounded-lg bg-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-white/30">
+                                + Anak
+                            </button>
+                        </div>
+                        <div class="mt-3 flex flex-wrap gap-1.5">
+                            @foreach($slot['students'] as $student)
+                                <span class="max-w-full truncate rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-semibold">{{ $student['name'] }}</span>
+                            @endforeach
+                        </div>
+                    </div>
+                @empty
+                    <div class="rounded-2xl border border-dashed border-gray-200 bg-white p-6 text-center">
+                        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 text-gray-300">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-gray-700">Belum ada jadwal di hari ini.</p>
+                        <p class="mt-1 text-xs text-gray-400">Tambahkan kelas pertama untuk {{ $label }}.</p>
+                        <button type="button"
+                                data-empty-add
+                                data-day="{{ $key }}"
+                                class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary-50 px-3.5 py-2 text-xs font-bold text-primary-700 transition hover:bg-primary-100">
+                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            Tambah Jadwal
+                        </button>
+                    </div>
+                @endforelse
+            </div>
+        @endforeach
+
+        <p class="mt-4 text-center text-[11px] text-gray-400">Ketuk kartu untuk melihat siswa, memindahkan hari/jam, atau menghapus kelas.</p>
+    </div>
+
+    {{-- Add student modal --}}
+    <div id="add-student-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="add-student-title">
+        <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" data-close-modal></div>
+        <div class="absolute inset-x-0 bottom-0 max-h-[92vh] overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
+            <div class="mx-auto mb-4 h-1.5 w-12 rounded-full bg-gray-200 sm:hidden"></div>
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="add-student-title" class="text-lg font-bold text-gray-900">Tambah Anak</h3>
+                    <p id="add-context" class="mt-0.5 text-sm text-gray-500">Pilih siswa untuk kelas ini.</p>
+                </div>
+                <button type="button" data-close-modal class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600" aria-label="Tutup">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="add-subject-chip" class="mt-3 hidden inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold"></div>
+
+            <form id="add-student-form" method="POST" action="{{ route('schedules.store') }}" class="mt-5 space-y-4">
+                @csrf
+                <input type="hidden" name="day_of_week" id="add-day">
+                <input type="hidden" name="start_time" id="add-start">
+
+                <div>
+                    <label for="add-student-select" class="mb-2 block text-sm font-semibold text-gray-700">Pilih Siswa</label>
+                    <select name="student_id" id="add-student-select" required
+                            class="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-primary-500 focus:ring-primary-500">
+                    </select>
+                </div>
+
+                <p id="add-empty" class="hidden rounded-xl border border-warning-100 bg-warning-50 px-3 py-2.5 text-xs font-medium text-warning-700">
+                    Semua siswa untuk mapel ini sudah ada di kelas. Tambahkan siswa baru di menu Data Siswa.
+                </p>
+
+                <button type="submit" id="add-submit"
+                        class="w-full rounded-xl bg-primary-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">
+                    Tambahkan ke Kelas
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {{-- Slot detail modal --}}
+    <div id="slot-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="slot-subject">
+        <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" data-close-modal></div>
+        <div class="absolute inset-x-0 bottom-0 max-h-[94vh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
+            <div id="slot-header" class="px-5 py-4 text-white">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h3 id="slot-subject" class="truncate text-lg font-bold"></h3>
+                        <p id="slot-time" class="mt-0.5 text-sm font-medium text-white/85"></p>
+                    </div>
+                    <button type="button" data-close-modal class="rounded-lg bg-white/15 p-2 text-white transition hover:bg-white/25" aria-label="Tutup">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-5 p-5">
+                <div>
+                    <div class="flex items-center justify-between gap-3">
+                        <h4 class="text-sm font-bold text-gray-900">
+                            Daftar Siswa <span id="slot-count" class="font-semibold text-gray-400"></span>
+                        </h4>
+                        <button type="button" id="slot-add-btn"
+                                class="rounded-lg bg-primary-50 px-3 py-1.5 text-xs font-bold text-primary-700 transition hover:bg-primary-100">
+                            + Tambah Anak
+                        </button>
+                    </div>
+                    <ul id="slot-students" class="mt-3 space-y-2"></ul>
+                </div>
+
+                <form id="slot-move-form" method="POST" action="{{ route('schedules.slot.update') }}" class="space-y-3 rounded-2xl border border-gray-100 bg-gray-50/60 p-4">
+                    @csrf
+                    @method('PUT')
+                    <div id="slot-move-ids"></div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Pindah Hari / Jam</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select name="day_of_week" id="slot-day"
+                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500">
+                            @foreach($days as $dayKey => $dayLabel)
+                                <option value="{{ $dayKey }}">{{ $dayLabel }}</option>
+                            @endforeach
+                        </select>
+                        <select name="start_time" id="slot-start"
+                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500">
+                            @foreach($timeSlots as $timeSlot)
+                                <option value="{{ $timeSlot }}">{{ $timeSlot }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <p class="text-[11px] text-gray-400">Jam selesai mengikuti durasi mata pelajaran.</p>
+                    <button type="submit"
+                            class="w-full rounded-xl bg-primary-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-primary-700">
+                        Simpan Perpindahan
+                    </button>
+                </form>
+
+                <form id="slot-delete-form" method="POST" action="{{ route('schedules.slot.destroy') }}">
+                    @csrf
+                    @method('DELETE')
+                    <div id="slot-delete-ids"></div>
+                    <button type="submit"
+                            onclick="return confirm('Hapus seluruh kelas ini? Semua siswa di dalamnya akan dilepas dari jadwal.')"
+                            class="w-full rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-600 transition hover:bg-danger-100">
+                        Hapus Kelas Ini
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .day-tab.is-active {
+            background-color: var(--color-primary-600);
+            border-color: var(--color-primary-600);
+        }
+        .day-tab.is-active span {
+            color: #ffffff;
+        }
+        .day-tab.is-active .day-count {
+            background-color: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+        }
+    </style>
 @endsection
+
+@push('scripts')
+    <script>
+        const fallbackColors = @json($fallback);
+        const dayLabels = @json($days);
+        const studentOptions = @json($studentOptions);
+        const csrfToken = document.getElementById('page-csrf').value;
+
+        const addModal = document.getElementById('add-student-modal');
+        const slotModal = document.getElementById('slot-modal');
+        const addStudentSelect = document.getElementById('add-student-select');
+        const addSubmit = document.getElementById('add-submit');
+        const addEmpty = document.getElementById('add-empty');
+        const addContext = document.getElementById('add-context');
+        const addSubjectChip = document.getElementById('add-subject-chip');
+
+        let activeSlot = null;
+
+        function openModal(modal) {
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeModal(modal) {
+            modal.classList.add('hidden');
+
+            if (addModal.classList.contains('hidden') && slotModal.classList.contains('hidden')) {
+                document.body.classList.remove('overflow-hidden');
+            }
+        }
+
+        function closeAllModals() {
+            closeModal(addModal);
+            closeModal(slotModal);
+        }
+
+        document.querySelectorAll('[data-close-modal]').forEach((element) => {
+            element.addEventListener('click', closeAllModals);
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                closeAllModals();
+            }
+        });
+
+        function scheduleHomeUrl(scheduleId) {
+            return `{{ url('/schedules') }}/${scheduleId}`;
+        }
+
+        function fillHiddenIds(containerId, ids) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            ids.forEach((id) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'schedule_ids[]';
+                input.value = id;
+                container.appendChild(input);
+            });
+        }
+
+        function renderSlotStudents(slot) {
+            const list = document.getElementById('slot-students');
+            list.innerHTML = '';
+
+            slot.students.forEach((student) => {
+                const item = document.createElement('li');
+                item.className = 'flex items-center gap-3 rounded-xl border border-gray-100 bg-white px-3 py-2.5';
+
+                const avatar = document.createElement('span');
+                avatar.className = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-gray-600';
+                avatar.textContent = student.name.trim().charAt(0).toUpperCase();
+
+                const name = document.createElement('span');
+                name.className = 'min-w-0 flex-1 truncate text-sm font-semibold text-gray-800';
+                name.textContent = student.name;
+
+                const removeForm = document.createElement('form');
+                removeForm.method = 'POST';
+                removeForm.action = scheduleHomeUrl(student.schedule_id);
+                removeForm.onsubmit = () => confirm(`Hapus ${student.name} dari kelas ini?`);
+
+                const methodInput = document.createElement('input');
+                methodInput.type = 'hidden';
+                methodInput.name = '_method';
+                methodInput.value = 'DELETE';
+
+                const tokenInput = document.createElement('input');
+                tokenInput.type = 'hidden';
+                tokenInput.name = '_token';
+                tokenInput.value = csrfToken;
+
+                const removeButton = document.createElement('button');
+                removeButton.type = 'submit';
+                removeButton.className = 'rounded-lg p-2 text-gray-300 transition hover:bg-danger-50 hover:text-danger-500';
+                removeButton.setAttribute('aria-label', `Hapus ${student.name} dari kelas`);
+                removeButton.innerHTML = '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
+
+                removeForm.append(methodInput, tokenInput, removeButton);
+                item.append(avatar, name, removeForm);
+                list.appendChild(item);
+            });
+        }
+
+        function openSlot(slot) {
+            activeSlot = slot;
+
+            const header = document.getElementById('slot-header');
+            header.className = `px-5 py-4 text-white ${slot.colors?.header ?? ''}`;
+
+            document.getElementById('slot-subject').textContent = slot.subject ?? 'Kelas';
+            document.getElementById('slot-time').textContent = `${slot.day_label ?? ''}, ${slot.start} - ${slot.end}`;
+            document.getElementById('slot-count').textContent = `(${slot.students.length})`;
+
+            renderSlotStudents(slot);
+
+            const daySelect = document.getElementById('slot-day');
+            daySelect.value = slot.day;
+
+            const startSelect = document.getElementById('slot-start');
+            if (![...startSelect.options].some((option) => option.value === slot.start)) {
+                startSelect.add(new Option(slot.start, slot.start));
+            }
+            startSelect.value = slot.start;
+
+            fillHiddenIds('slot-move-ids', slot.ids);
+            fillHiddenIds('slot-delete-ids', slot.ids);
+
+            openModal(slotModal);
+        }
+
+        function openAdd(slot) {
+            activeSlot = slot;
+
+            document.getElementById('add-day').value = slot.day;
+            document.getElementById('add-start').value = slot.start;
+
+            addContext.textContent = slot.subject
+                ? `${slot.subject} · ${slot.day_label ?? ''}, ${slot.start} - ${slot.end}`
+                : `${slot.day_label ?? ''}, mulai ${slot.start}`;
+
+            if (slot.subject) {
+                addSubjectChip.className = `mt-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${slot.colors?.soft ?? ''}`;
+                addSubjectChip.textContent = slot.subject;
+                addSubjectChip.classList.remove('hidden');
+            } else {
+                addSubjectChip.classList.add('hidden');
+            }
+
+            const takenStudentIds = new Set((slot.students ?? []).map((student) => Number(student.id)));
+            const availableStudents = studentOptions.filter((student) => {
+                const matchesSubject = slot.subject_id ? student.subject_id === slot.subject_id : true;
+
+                return matchesSubject && !takenStudentIds.has(Number(student.id));
+            });
+
+            addStudentSelect.innerHTML = '';
+
+            availableStudents.forEach((student) => {
+                const option = document.createElement('option');
+                option.value = student.id;
+                option.textContent = slot.subject_id ? student.name : `${student.name} — ${student.subject}`;
+                addStudentSelect.appendChild(option);
+            });
+
+            const hasStudents = availableStudents.length > 0;
+            addStudentSelect.disabled = !hasStudents;
+            addSubmit.disabled = !hasStudents;
+            addEmpty.classList.toggle('hidden', hasStudents);
+
+            if (!hasStudents) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Tidak ada siswa tersedia';
+                addStudentSelect.appendChild(option);
+            }
+
+            openModal(addModal);
+        }
+
+        document.querySelectorAll('.schedule-slot').forEach((card) => {
+            let slot;
+
+            try {
+                slot = JSON.parse(card.dataset.slot);
+            } catch (error) {
+                return;
+            }
+
+            card.addEventListener('click', () => openSlot(slot));
+            card.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openSlot(slot);
+                }
+            });
+
+            const addButton = card.querySelector('[data-add-student]');
+            if (addButton) {
+                addButton.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    openAdd(slot);
+                });
+            }
+        });
+
+        document.querySelectorAll('[data-empty-add]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const day = button.dataset.day;
+
+                openAdd({
+                    day,
+                    day_label: dayLabels[day] ?? day,
+                    start: '08:00',
+                    end: '',
+                    subject_id: null,
+                    subject: null,
+                    students: [],
+                    ids: [],
+                    colors: fallbackColors,
+                });
+            });
+        });
+
+        document.getElementById('slot-add-btn').addEventListener('click', () => {
+            if (!activeSlot) {
+                return;
+            }
+
+            const slot = activeSlot;
+            closeModal(slotModal);
+            openAdd(slot);
+        });
+
+        const dayTabs = document.querySelectorAll('[data-day-tab]');
+        const dayPanels = document.querySelectorAll('[data-day-panel]');
+
+        dayTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const day = tab.dataset.dayTab;
+
+                dayTabs.forEach((item) => item.classList.toggle('is-active', item.dataset.dayTab === day));
+                dayPanels.forEach((panel) => panel.classList.toggle('hidden', panel.dataset.dayPanel !== day));
+            });
+        });
+    </script>
+@endpush

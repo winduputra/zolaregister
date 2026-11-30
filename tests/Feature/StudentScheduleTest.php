@@ -62,14 +62,14 @@ class StudentScheduleTest extends TestCase
     public function test_schedule_subject_is_taken_from_student(): void
     {
         $student = Student::create(['name' => 'Rina']);
-        $subject = Subject::create(['name' => 'Mengaji']);
+        $subject = Subject::create(['name' => 'Mengaji', 'duration_minutes' => 60]);
         $student->subjects()->attach($subject);
 
         $response = $this->actingAs($this->admin())->post(route('schedules.store'), [
             'student_id' => $student->id,
             'day_of_week' => 'rabu',
             'start_time' => '10:00',
-            // Stale/manipulated end times must be ignored: class is always 90 minutes.
+            // Stale/manipulated end times must be ignored: end time follows the subject duration.
             'end_time' => '11:00',
         ]);
 
@@ -81,7 +81,23 @@ class StudentScheduleTest extends TestCase
         ]);
 
         $schedule = ClassSchedule::where('student_id', $student->id)->firstOrFail();
-        $this->assertSame('10:00 - 11:30', $schedule->time_range);
+        $this->assertSame('10:00 - 11:00', $schedule->time_range);
+    }
+
+    public function test_schedule_ends_after_ninety_minutes_for_other_subjects(): void
+    {
+        $student = Student::create(['name' => 'Sari']);
+        $subject = Subject::create(['name' => 'Calistung']);
+        $student->subjects()->attach($subject);
+
+        $this->actingAs($this->admin())->post(route('schedules.store'), [
+            'student_id' => $student->id,
+            'day_of_week' => 'jumat',
+            'start_time' => '13:00',
+        ])->assertRedirect(route('schedules.index'));
+
+        $schedule = ClassSchedule::where('student_id', $student->id)->firstOrFail();
+        $this->assertSame('13:00 - 14:30', $schedule->time_range);
     }
 
     public function test_overlapping_schedule_is_rejected(): void
@@ -114,7 +130,7 @@ class StudentScheduleTest extends TestCase
     {
         $admin = $this->admin();
         $oldSubject = Subject::create(['name' => 'Calistung']);
-        $newSubject = Subject::create(['name' => 'Mengaji']);
+        $newSubject = Subject::create(['name' => 'Mengaji', 'duration_minutes' => 60]);
         $student = Student::create(['name' => 'Dewi']);
         $student->subjects()->attach($oldSubject);
 
@@ -123,7 +139,7 @@ class StudentScheduleTest extends TestCase
             'subject_id' => $oldSubject->id,
             'day_of_week' => 'senin',
             'start_time' => '08:00',
-            'end_time' => '09:00',
+            'end_time' => '09:30',
         ]);
 
         $this->actingAs($admin)->put(route('students.update', $student), [
@@ -131,10 +147,9 @@ class StudentScheduleTest extends TestCase
             'subject_id' => $newSubject->id,
         ])->assertRedirect(route('students.index'));
 
-        $this->assertDatabaseHas('class_schedules', [
-            'student_id' => $student->id,
-            'subject_id' => $newSubject->id,
-        ]);
+        $schedule = $student->classSchedules()->firstOrFail();
+        $this->assertSame($newSubject->id, $schedule->subject_id);
+        $this->assertSame('08:00 - 09:00', $schedule->time_range);
     }
 
     public function test_admin_can_view_student_and_schedule_pages(): void
@@ -183,9 +198,11 @@ class StudentScheduleTest extends TestCase
             ->assertOk()
             ->assertSee('name="start_time"', false)
             ->assertSee('id="time-range-display"', false)
+            ->assertSee('id="duration-display"', false)
             ->assertSee('07:00')
             ->assertSee('21:30')
             ->assertSee('90 menit')
+            ->assertSee('Mengaji 60 menit')
             ->assertSee('Format 24 jam')
             ->assertDontSee('name="end_time"', false)
             ->assertDontSee('type="time"', false);
@@ -196,5 +213,170 @@ class StudentScheduleTest extends TestCase
             ->assertSee('value="13:00" selected', false)
             ->assertDontSee('name="end_time"', false)
             ->assertDontSee('type="time"', false);
+    }
+
+    public function test_same_slot_can_hold_multiple_students(): void
+    {
+        $this->withoutVite();
+
+        $admin = $this->admin();
+        $subject = Subject::create(['name' => 'Calistung']);
+
+        $firstStudent = Student::create(['name' => 'Ani']);
+        $firstStudent->subjects()->attach($subject);
+
+        $secondStudent = Student::create(['name' => 'Bimo']);
+        $secondStudent->subjects()->attach($subject);
+
+        ClassSchedule::create([
+            'student_id' => $firstStudent->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:30',
+        ]);
+
+        ClassSchedule::create([
+            'student_id' => $secondStudent->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:30',
+        ]);
+
+        $this->actingAs($admin)->get(route('schedules.index'))
+            ->assertOk()
+            ->assertSee('Ani')
+            ->assertSee('Bimo');
+
+        $this->assertDatabaseCount('class_schedules', 2);
+    }
+
+    public function test_slot_move_updates_all_students_at_once(): void
+    {
+        $admin = $this->admin();
+        $subject = Subject::create(['name' => 'Calistung']);
+
+        $firstStudent = Student::create(['name' => 'Ani']);
+        $firstStudent->subjects()->attach($subject);
+
+        $secondStudent = Student::create(['name' => 'Bimo']);
+        $secondStudent->subjects()->attach($subject);
+
+        $firstSchedule = ClassSchedule::create([
+            'student_id' => $firstStudent->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:30',
+        ]);
+
+        $secondSchedule = ClassSchedule::create([
+            'student_id' => $secondStudent->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:30',
+        ]);
+
+        $this->actingAs($admin)->put(route('schedules.slot.update'), [
+            'schedule_ids' => [$firstSchedule->id, $secondSchedule->id],
+            'day_of_week' => 'selasa',
+            'start_time' => '10:00',
+        ])->assertRedirect(route('schedules.index'));
+
+        foreach ([$firstSchedule, $secondSchedule] as $schedule) {
+            $schedule->refresh();
+
+            $this->assertSame('selasa', $schedule->day_of_week);
+            $this->assertSame('10:00', substr($schedule->start_time, 0, 5));
+            $this->assertSame('11:30', substr($schedule->end_time, 0, 5));
+        }
+    }
+
+    public function test_slot_move_is_rejected_when_any_student_overlaps(): void
+    {
+        $admin = $this->admin();
+        $subject = Subject::create(['name' => 'Calistung']);
+
+        $firstStudent = Student::create(['name' => 'Ani']);
+        $firstStudent->subjects()->attach($subject);
+
+        $secondStudent = Student::create(['name' => 'Bimo']);
+        $secondStudent->subjects()->attach($subject);
+
+        $firstSchedule = ClassSchedule::create([
+            'student_id' => $firstStudent->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:30',
+        ]);
+
+        $secondSchedule = ClassSchedule::create([
+            'student_id' => $secondStudent->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:30',
+        ]);
+
+        ClassSchedule::create([
+            'student_id' => $firstStudent->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'selasa',
+            'start_time' => '10:00',
+            'end_time' => '11:30',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('schedules.index'))
+            ->put(route('schedules.slot.update'), [
+                'schedule_ids' => [$firstSchedule->id, $secondSchedule->id],
+                'day_of_week' => 'selasa',
+                'start_time' => '10:00',
+            ])
+            ->assertSessionHasErrors('start_time');
+
+        foreach ([$firstSchedule, $secondSchedule] as $schedule) {
+            $schedule->refresh();
+
+            $this->assertSame('senin', $schedule->day_of_week);
+            $this->assertSame('08:00', substr($schedule->start_time, 0, 5));
+        }
+    }
+
+    public function test_slot_can_be_deleted_for_all_students(): void
+    {
+        $admin = $this->admin();
+        $subject = Subject::create(['name' => 'Calistung']);
+
+        $firstStudent = Student::create(['name' => 'Ani']);
+        $firstStudent->subjects()->attach($subject);
+
+        $secondStudent = Student::create(['name' => 'Bimo']);
+        $secondStudent->subjects()->attach($subject);
+
+        $firstSchedule = ClassSchedule::create([
+            'student_id' => $firstStudent->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:30',
+        ]);
+
+        $secondSchedule = ClassSchedule::create([
+            'student_id' => $secondStudent->id,
+            'subject_id' => $subject->id,
+            'day_of_week' => 'senin',
+            'start_time' => '08:00',
+            'end_time' => '09:30',
+        ]);
+
+        $this->actingAs($admin)->delete(route('schedules.slot.destroy'), [
+            'schedule_ids' => [$firstSchedule->id, $secondSchedule->id],
+        ])->assertRedirect(route('schedules.index'));
+
+        $this->assertDatabaseCount('class_schedules', 0);
     }
 }

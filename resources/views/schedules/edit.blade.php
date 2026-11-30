@@ -12,7 +12,7 @@
             <span class="text-gray-600 font-medium">Edit</span>
         </div>
         <h2 class="text-xl lg:text-2xl font-bold text-gray-900">Edit Jadwal Kelas</h2>
-        <p class="text-gray-500 mt-0.5 text-sm lg:text-[15px]">Perubahan jadwal otomatis berlaku untuk minggu berikutnya. Durasi kelas selalu 90 menit.</p>
+        <p class="text-gray-500 mt-0.5 text-sm lg:text-[15px]">Perubahan jadwal otomatis berlaku untuk minggu berikutnya. Durasi mengikuti mata pelajaran (Mengaji 60 menit, lainnya 90 menit).</p>
     </div>
 
     <div class="max-w-2xl bg-white rounded-xl lg:rounded-2xl border border-gray-100 shadow-sm p-6 lg:p-8">
@@ -103,11 +103,11 @@
                         </svg>
                         <span class="text-sm font-semibold text-primary-700">Estimasi:</span>
                         <span class="text-sm font-extrabold text-primary-800" id="time-range-display">-</span>
-                        <span class="ml-auto text-[11px] font-black text-primary-600">{{ $duration }} MENIT</span>
+                        <span class="ml-auto text-[11px] font-black text-primary-600" id="duration-display">{{ $duration }} MENIT</span>
                     </div>
                 </div>
 
-                <p class="mt-2 text-xs text-gray-400">Format 24 jam tanpa AM/PM. Durasi kelas selalu <span class="font-bold text-gray-600">{{ $duration }} menit</span>, jadi jam selesai dihitung otomatis.</p>
+                <p class="mt-2 text-xs text-gray-400">Format 24 jam tanpa AM/PM. Durasi mengikuti mata pelajaran: <span class="font-bold text-gray-600">Mengaji 60 menit</span>, lainnya 90 menit. Jam selesai dihitung otomatis.</p>
             </div>
 
             <div class="flex items-center gap-3 pt-2">
@@ -127,14 +127,20 @@
         $studentPayload = $students->map(fn ($student) => [
             'id' => $student->id,
             'subject' => $student->subjects->first()?->name,
+            'duration' => $student->subjects->first()?->duration_minutes ?? $duration,
         ])->values();
     @endphp
 
     @push('scripts')
         <script>
-            const classDurationMinutes = {{ $duration }};
+            const defaultDurationMinutes = {{ $duration }};
+            const studentsData = @json($studentPayload);
+            const studentSelect = document.getElementById('student_id');
+            const subjectPreview = document.getElementById('subject-preview');
             const startTimeSelect = document.getElementById('start_time');
             const timeRangeDisplay = document.getElementById('time-range-display');
+            const durationDisplay = document.getElementById('duration-display');
+            let selectedDurationMinutes = defaultDurationMinutes;
 
             function updateTimeRangePreview() {
                 const timeValue = startTimeSelect.value;
@@ -145,41 +151,44 @@
                 }
 
                 const [hours, minutes] = timeValue.split(':').map(Number);
-                const totalMinutes = hours * 60 + minutes + classDurationMinutes;
+                const totalMinutes = hours * 60 + minutes + selectedDurationMinutes;
                 const endHours = String(Math.floor(totalMinutes / 60) % 24).padStart(2, '0');
                 const endMinutes = String(totalMinutes % 60).padStart(2, '0');
 
                 timeRangeDisplay.textContent = timeValue + ' — ' + endHours + ':' + endMinutes;
             }
 
-            startTimeSelect.addEventListener('change', updateTimeRangePreview);
-            updateTimeRangePreview();
-
-            const studentsData = @json($studentPayload);
-            const studentSelect = document.getElementById('student_id');
-            const subjectPreview = document.getElementById('subject-preview');
-
             function updateSubjectPreview() {
                 const student = studentsData.find((item) => String(item.id) === String(studentSelect.value));
                 const baseClasses = 'w-full px-4 py-3 rounded-xl border text-sm font-bold';
 
                 if (!student) {
+                    selectedDurationMinutes = defaultDurationMinutes;
+                    durationDisplay.textContent = defaultDurationMinutes + ' MENIT';
                     subjectPreview.textContent = 'Pilih siswa terlebih dahulu';
                     subjectPreview.className = baseClasses + ' border-gray-200 bg-gray-50 text-gray-400';
+                    updateTimeRangePreview();
                     return;
                 }
 
                 if (!student.subject) {
+                    selectedDurationMinutes = defaultDurationMinutes;
+                    durationDisplay.textContent = '—';
                     subjectPreview.textContent = 'Siswa belum punya mata pelajaran';
                     subjectPreview.className = baseClasses + ' border-danger-500 bg-danger-50 text-danger-600';
+                    updateTimeRangePreview();
                     return;
                 }
 
+                selectedDurationMinutes = student.duration;
+                durationDisplay.textContent = student.duration + ' MENIT';
                 subjectPreview.textContent = student.subject;
                 subjectPreview.className = baseClasses + ' border-primary-500 bg-primary-50 text-primary-700';
+                updateTimeRangePreview();
             }
 
             studentSelect.addEventListener('change', updateSubjectPreview);
+            startTimeSelect.addEventListener('change', updateTimeRangePreview);
             updateSubjectPreview();
         </script>
     @endpush

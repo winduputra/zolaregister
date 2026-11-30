@@ -22,7 +22,7 @@
 
             <div>
                 <label for="name" class="block text-sm font-semibold text-gray-700 mb-2">Nama Siswa</label>
-                <input type="text" name="name" id="name" value="{{ old('name', $student->name) }}" placeholder="Contoh: Ahmad Fauzi" required
+                <input type="text" name="name" id="name" value="{{ old('name', $student->name) }}" placeholder="Contoh: Windu Putra" required
                        class="w-full px-4 py-3 rounded-xl border-gray-200 focus:border-primary-500 focus:ring-primary-500 transition-all duration-200 @error('name') border-danger-500 ring-danger-500 @enderror">
                 @error('name')
                     <p class="mt-2 text-sm text-danger-600 font-medium">{{ $message }}</p>

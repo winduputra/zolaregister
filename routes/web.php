@@ -34,6 +34,8 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['role:admin,owner'])->group(function () {
         Route::resource('tutors', TutorController::class);
         Route::resource('students', StudentController::class)->except(['show']);
+        Route::put('/schedules/slot', [ClassScheduleController::class, 'updateSlot'])->name('schedules.slot.update');
+        Route::delete('/schedules/slot', [ClassScheduleController::class, 'destroySlot'])->name('schedules.slot.destroy');
         Route::resource('schedules', ClassScheduleController::class)->except(['show']);
     });
 });
