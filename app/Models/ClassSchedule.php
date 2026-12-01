@@ -20,6 +20,11 @@ class ClassSchedule extends Model
     public const DEFAULT_DURATION_MINUTES = 90;
 
     /**
+     * The tutoring day starts at 08:00; no class may start earlier.
+     */
+    public const DAY_START_MINUTES = 8 * 60;
+
+    /**
      * The tutoring day ends at 16:30; no class may finish later.
      */
     public const DAY_END_MINUTES = 16 * 60 + 30;
@@ -34,7 +39,7 @@ class ClassSchedule extends Model
     {
         $slots = [];
 
-        for ($minutes = 7 * 60; $minutes <= 15 * 60 + 30; $minutes += 30) {
+        for ($minutes = self::DAY_START_MINUTES; $minutes <= 15 * 60 + 30; $minutes += 30) {
             $slots[] = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
         }
 

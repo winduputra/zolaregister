@@ -17,7 +17,7 @@ class ClassScheduleController extends Controller
         $days = ClassSchedule::DAYS;
         $timeSlots = ClassSchedule::timeSlots();
 
-        $timelineStart = 7 * 60;
+        $timelineStart = ClassSchedule::DAY_START_MINUTES;
         $timelineEnd = ClassSchedule::DAY_END_MINUTES;
         $timelineMinutes = $timelineEnd - $timelineStart;
 
@@ -126,6 +126,9 @@ class ClassScheduleController extends Controller
             'todayKey',
             'timeSlots',
             'studentOptions',
+            'timelineStart',
+            'timelineEnd',
+            'timelineMinutes',
         ));
     }
 
@@ -186,7 +189,7 @@ class ClassScheduleController extends Controller
             'day_of_week' => ['required', Rule::in(array_keys(ClassSchedule::DAYS))],
             'start_time' => ['required', 'date_format:H:i', Rule::in(ClassSchedule::timeSlots())],
         ], [
-            'start_time.in' => 'Pilih jam mulai antara 07:00 sampai 15:30 (kelipatan 30 menit).',
+            'start_time.in' => 'Pilih jam mulai antara 08:00 sampai 15:30 (kelipatan 30 menit).',
         ]);
 
         $schedules = ClassSchedule::with('subject')
@@ -262,7 +265,7 @@ class ClassScheduleController extends Controller
             'day_of_week' => ['required', Rule::in(array_keys(ClassSchedule::DAYS))],
             'start_time' => ['required', 'date_format:H:i', Rule::in(ClassSchedule::timeSlots())],
         ], [
-            'start_time.in' => 'Pilih jam mulai antara 07:00 sampai 15:30 (kelipatan 30 menit).',
+            'start_time.in' => 'Pilih jam mulai antara 08:00 sampai 15:30 (kelipatan 30 menit).',
         ]);
 
         $student = Student::with('subjects')->findOrFail($validated['student_id']);

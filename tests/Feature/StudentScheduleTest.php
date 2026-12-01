@@ -204,6 +204,8 @@ class StudentScheduleTest extends TestCase
         $this->actingAs($admin)->get(route('students.edit', $student))->assertOk();
         $this->actingAs($admin)->get(route('schedules.index'))
             ->assertOk()
+            ->assertSee('08:00')
+            ->assertDontSee('07:00')
             ->assertSee('background-color: #059669', false);
         $this->actingAs($admin)->get(route('schedules.create'))->assertOk();
         $this->actingAs($admin)->get(route('schedules.edit', $schedule))->assertOk();
@@ -231,9 +233,10 @@ class StudentScheduleTest extends TestCase
             ->assertSee('name="start_time"', false)
             ->assertSee('id="time-range-display"', false)
             ->assertSee('id="duration-display"', false)
-            ->assertSee('value="07:00"', false)
+            ->assertSee('value="08:00"', false)
             ->assertSee('value="15:30"', false)
             ->assertSee('Kelas terakhir selesai 16:30')
+            ->assertDontSee('value="07:00"', false)
             ->assertDontSee('value="16:00"', false)
             ->assertSee('90 menit')
             ->assertSee('Mengaji 60 menit')
@@ -292,6 +295,22 @@ class StudentScheduleTest extends TestCase
 
         $this->assertSame('15:30', substr($mengajiSchedule->start_time, 0, 5));
         $this->assertSame('16:30', substr($mengajiSchedule->end_time, 0, 5));
+    }
+
+    public function test_schedule_cannot_start_before_eight_am(): void
+    {
+        $admin = $this->admin();
+        $subject = Subject::create(['name' => 'Calistung']);
+        $student = Student::create(['name' => 'Sari']);
+        $student->subjects()->attach($subject);
+
+        $this->actingAs($admin)->post(route('schedules.store'), [
+            'student_id' => $student->id,
+            'day_of_week' => 'senin',
+            'start_time' => '07:00',
+        ])->assertSessionHasErrors('start_time');
+
+        $this->assertDatabaseCount('class_schedules', 0);
     }
 
     public function test_same_slot_can_hold_multiple_students(): void

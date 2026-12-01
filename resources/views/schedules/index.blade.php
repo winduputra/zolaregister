@@ -104,12 +104,12 @@
 
                     <div class="grid" style="grid-template-columns: 64px repeat(7, minmax(0, 1fr));">
                         <div class="schedule-canvas sticky left-0 z-20 border-r border-gray-100 bg-white">
-                            @for($minutes = 420; $minutes <= 990; $minutes += 30)
+                            @for($minutes = $timelineStart; $minutes <= $timelineEnd; $minutes += 30)
                                 @php
                                     $timeLabel = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
-                                    $labelTransform = $minutes === 420 ? 'translateY(2px)' : ($minutes === 990 ? 'translateY(-100%)' : 'translateY(-50%)');
+                                    $labelTransform = $minutes === $timelineStart ? 'translateY(2px)' : ($minutes === $timelineEnd ? 'translateY(-100%)' : 'translateY(-50%)');
                                 @endphp
-                                <div class="absolute right-2 text-[10px] font-medium text-gray-400" style="top: {{ (($minutes - 420) / 570) * 100 }}%; transform: {{ $labelTransform }};">
+                                <div class="absolute right-2 text-[10px] font-medium text-gray-400" style="top: {{ (($minutes - $timelineStart) / $timelineMinutes) * 100 }}%; transform: {{ $labelTransform }};">
                                     {{ $timeLabel }}
                                 </div>
                             @endfor
@@ -117,7 +117,7 @@
 
                         @foreach($days as $key => $label)
                             <div class="schedule-canvas relative border-l border-gray-100 {{ $key === 'sabtu' || $key === 'minggu' ? 'bg-gray-50/40' : '' }}"
-                                 style="background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px); background-size: 100% 5.2632%;">
+                                 style="background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px); background-size: 100% {{ (30 / $timelineMinutes) * 100 }}%;">
                             @foreach($slotsByDay[$key] as $slot)
                                 @php
                                     $colors = $palette[$slot['subject']] ?? $fallback;
