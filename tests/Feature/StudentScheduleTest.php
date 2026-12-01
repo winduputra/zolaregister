@@ -327,7 +327,9 @@ class StudentScheduleTest extends TestCase
             ->assertOk()
             ->assertSee('Ani')
             ->assertSee('Bimo')
-            ->assertSee('data-students="Ani, Bimo"', false);
+            ->assertSee('data-students="Ani, Bimo"', false)
+            ->assertSee('>1.</span>', false)
+            ->assertSee('>2.</span>', false);
 
         $this->assertDatabaseCount('class_schedules', 2);
     }

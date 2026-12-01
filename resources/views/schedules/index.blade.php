@@ -139,11 +139,18 @@
                                     <p class="mt-0.5 inline-block max-w-full truncate border-b border-white/40 pb-0.5 text-[10px] font-semibold text-white/90">
                                         {{ $slot['start'] }} - {{ $slot['end'] }}
                                     </p>
-                                    <p class="mt-0.5 overflow-hidden break-words pr-5 text-[9px] font-medium text-white/90"
-                                       style="max-height: calc(100% - 36px); line-height: 11px;"
-                                       title="{{ $studentNames->join(', ') }}">
-                                        {{ $studentNames->join(', ') }}
-                                    </p>
+                                    @if($studentNames->isNotEmpty())
+                                        <ol class="mt-1 space-y-0.5 overflow-hidden pr-1 text-[12px] font-semibold leading-[14px] text-white/95"
+                                            style="max-height: calc(100% - 36px);"
+                                            title="{{ $studentNames->join(', ') }}">
+                                            @foreach($studentNames as $index => $studentName)
+                                                <li class="flex gap-1">
+                                                    <span class="shrink-0 tabular-nums text-white/70">{{ $index + 1 }}.</span>
+                                                    <span class="min-w-0 break-words">{{ $studentName }}</span>
+                                                </li>
+                                            @endforeach
+                                        </ol>
+                                    @endif
                                     <button type="button"
                                             data-add-student
                                             class="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/25 text-white opacity-0 transition hover:bg-white/40 focus:opacity-100 group-hover:opacity-100"
@@ -210,11 +217,16 @@
                                 + Anak
                             </button>
                         </div>
-                        <div class="mt-3 flex flex-wrap gap-1.5">
-                            @foreach($slot['students'] as $student)
-                                <span class="max-w-full truncate rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-semibold">{{ $student['name'] }}</span>
-                            @endforeach
-                        </div>
+                        @if(count($slot['students']) > 0)
+                            <ol class="mt-3 space-y-1 border-t border-white/15 pt-2">
+                                @foreach($slot['students'] as $index => $student)
+                                    <li class="flex gap-2 text-[13px] font-semibold text-white/95">
+                                        <span class="w-4 shrink-0 text-right tabular-nums text-white/70">{{ $index + 1 }}.</span>
+                                        <span class="min-w-0 break-words">{{ $student['name'] }}</span>
+                                    </li>
+                                @endforeach
+                            </ol>
+                        @endif
                     </div>
                 @empty
                     <div class="rounded-2xl border border-dashed border-gray-200 bg-white p-6 text-center">
