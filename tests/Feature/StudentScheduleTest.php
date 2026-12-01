@@ -152,6 +152,33 @@ class StudentScheduleTest extends TestCase
         $this->assertSame('08:00 - 09:00', $schedule->time_range);
     }
 
+    public function test_subject_change_is_rejected_when_schedule_would_end_after_six_thirty_pm(): void
+    {
+        $admin = $this->admin();
+        $mengaji = Subject::create(['name' => 'Mengaji', 'duration_minutes' => 60]);
+        $calistung = Subject::create(['name' => 'Calistung']);
+        $student = Student::create(['name' => 'Dewi']);
+        $student->subjects()->attach($mengaji);
+
+        ClassSchedule::create([
+            'student_id' => $student->id,
+            'subject_id' => $mengaji->id,
+            'day_of_week' => 'senin',
+            'start_time' => '15:30',
+            'end_time' => '16:30',
+        ]);
+
+        $this->actingAs($admin)->put(route('students.update', $student), [
+            'name' => 'Dewi',
+            'subject_id' => $calistung->id,
+        ])->assertSessionHasErrors('subject_id');
+
+        $schedule = $student->classSchedules()->firstOrFail();
+        $this->assertSame($mengaji->id, $schedule->subject_id);
+        $this->assertSame('15:30 - 16:30', $schedule->time_range);
+        $this->assertTrue($student->subjects()->whereKey($mengaji->id)->exists());
+    }
+
     public function test_admin_can_view_student_and_schedule_pages(): void
     {
         $this->withoutVite();
@@ -204,8 +231,10 @@ class StudentScheduleTest extends TestCase
             ->assertSee('name="start_time"', false)
             ->assertSee('id="time-range-display"', false)
             ->assertSee('id="duration-display"', false)
-            ->assertSee('07:00')
-            ->assertSee('21:30')
+            ->assertSee('value="07:00"', false)
+            ->assertSee('value="15:30"', false)
+            ->assertSee('Kelas terakhir selesai 16:30')
+            ->assertDontSee('value="16:00"', false)
             ->assertSee('90 menit')
             ->assertSee('Mengaji 60 menit')
             ->assertSee('Format 24 jam')
@@ -218,6 +247,51 @@ class StudentScheduleTest extends TestCase
             ->assertSee('value="13:00" selected', false)
             ->assertDontSee('name="end_time"', false)
             ->assertDontSee('type="time"', false);
+    }
+
+    public function test_schedule_must_end_by_six_thirty_pm(): void
+    {
+        $admin = $this->admin();
+        $calistung = Subject::create(['name' => 'Calistung']);
+        $student = Student::create(['name' => 'Sari']);
+        $student->subjects()->attach($calistung);
+
+        // 90-minute class at 15:30 would end at 17:00, past the 16:30 cutoff.
+        $this->actingAs($admin)->post(route('schedules.store'), [
+            'student_id' => $student->id,
+            'day_of_week' => 'senin',
+            'start_time' => '15:30',
+        ])->assertSessionHasErrors('start_time');
+
+        $this->assertDatabaseCount('class_schedules', 0);
+
+        // 15:00 is the latest valid start for a 90-minute class.
+        $this->actingAs($admin)->post(route('schedules.store'), [
+            'student_id' => $student->id,
+            'day_of_week' => 'senin',
+            'start_time' => '15:00',
+        ])->assertRedirect(route('schedules.index'));
+
+        $schedule = ClassSchedule::where('student_id', $student->id)->firstOrFail();
+
+        $this->assertSame('15:00', substr($schedule->start_time, 0, 5));
+        $this->assertSame('16:30', substr($schedule->end_time, 0, 5));
+
+        // A 60-minute Mengaji class may still start at 15:30 and finish at 16:30.
+        $mengaji = Subject::create(['name' => 'Mengaji', 'duration_minutes' => 60]);
+        $mengajiStudent = Student::create(['name' => 'Rina']);
+        $mengajiStudent->subjects()->attach($mengaji);
+
+        $this->actingAs($admin)->post(route('schedules.store'), [
+            'student_id' => $mengajiStudent->id,
+            'day_of_week' => 'senin',
+            'start_time' => '15:30',
+        ])->assertRedirect(route('schedules.index'));
+
+        $mengajiSchedule = ClassSchedule::where('student_id', $mengajiStudent->id)->firstOrFail();
+
+        $this->assertSame('15:30', substr($mengajiSchedule->start_time, 0, 5));
+        $this->assertSame('16:30', substr($mengajiSchedule->end_time, 0, 5));
     }
 
     public function test_same_slot_can_hold_multiple_students(): void
@@ -252,7 +326,8 @@ class StudentScheduleTest extends TestCase
         $this->actingAs($admin)->get(route('schedules.index'))
             ->assertOk()
             ->assertSee('Ani')
-            ->assertSee('Bimo');
+            ->assertSee('Bimo')
+            ->assertSee('data-students="Ani, Bimo"', false);
 
         $this->assertDatabaseCount('class_schedules', 2);
     }

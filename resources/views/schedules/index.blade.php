@@ -91,7 +91,7 @@
     <div class="hidden lg:block">
         <div class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
             <div class="schedule-scroll overflow-auto">
-                <div class="min-w-[1120px]">
+                <div class="min-w-[950px]">
                     <div class="sticky top-0 z-30 grid border-b border-gray-100 bg-gray-50" style="grid-template-columns: 64px repeat(7, minmax(0, 1fr));">
                         <div class="sticky left-0 z-20 bg-gray-50 px-2 py-3"></div>
                         @foreach($days as $key => $label)
@@ -104,11 +104,12 @@
 
                     <div class="grid" style="grid-template-columns: 64px repeat(7, minmax(0, 1fr));">
                         <div class="schedule-canvas sticky left-0 z-20 border-r border-gray-100 bg-white">
-                            @for($minutes = 420; $minutes < 1380; $minutes += 30)
+                            @for($minutes = 420; $minutes <= 990; $minutes += 30)
                                 @php
                                     $timeLabel = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+                                    $labelTransform = $minutes === 420 ? 'translateY(2px)' : ($minutes === 990 ? 'translateY(-100%)' : 'translateY(-50%)');
                                 @endphp
-                                <div class="absolute right-2 -translate-y-1/2 text-[10px] font-medium text-gray-400" style="top: {{ (($minutes - 420) / 960) * 100 }}%;{{ $minutes === 420 ? ' transform: translateY(2px);' : '' }}">
+                                <div class="absolute right-2 text-[10px] font-medium text-gray-400" style="top: {{ (($minutes - 420) / 570) * 100 }}%; transform: {{ $labelTransform }};">
                                     {{ $timeLabel }}
                                 </div>
                             @endfor
@@ -116,10 +117,11 @@
 
                         @foreach($days as $key => $label)
                             <div class="schedule-canvas relative border-l border-gray-100 {{ $key === 'sabtu' || $key === 'minggu' ? 'bg-gray-50/40' : '' }}"
-                                 style="background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px); background-size: 100% 3.125%;">
+                                 style="background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px); background-size: 100% 5.2632%;">
                             @foreach($slotsByDay[$key] as $slot)
                                 @php
                                     $colors = $palette[$slot['subject']] ?? $fallback;
+                                    $studentNames = collect($slot['students'])->pluck('name');
                                     $slotData = array_merge($slot, [
                                         'day' => $key,
                                         'day_label' => $label,
@@ -129,6 +131,7 @@
                                 <div class="schedule-slot group absolute cursor-pointer overflow-hidden rounded-xl border border-black/10 p-2 text-left text-white shadow-md transition hover:z-20 hover:shadow-xl"
                                      style="background-color: {{ $colors['hex'] }}; top: {{ $slot['top'] }}%; height: {{ $slot['height'] }}%; left: calc({{ $slot['lane'] * (100 / $slot['lane_count']) }}% + 3px); width: calc({{ 100 / $slot['lane_count'] }}% - 6px);"
                                      data-slot="{{ json_encode($slotData) }}"
+                                     data-students="{{ $studentNames->join(', ') }}"
                                      tabindex="0"
                                      role="button"
                                      aria-label="Kelas {{ $slot['subject'] }} {{ $slot['start'] }} sampai {{ $slot['end'] }}">
@@ -136,9 +139,11 @@
                                     <p class="mt-0.5 inline-block max-w-full truncate border-b border-white/40 pb-0.5 text-[10px] font-semibold text-white/90">
                                         {{ $slot['start'] }} - {{ $slot['end'] }}
                                     </p>
-                                    @if($slot['duration'] >= 90)
-                                        <p class="mt-1 truncate text-[9px] font-semibold text-white/80">{{ count($slot['students']) }} siswa</p>
-                                    @endif
+                                    <p class="mt-0.5 overflow-hidden break-words pr-5 text-[9px] font-medium text-white/90"
+                                       style="max-height: calc(100% - 36px); line-height: 11px;"
+                                       title="{{ $studentNames->join(', ') }}">
+                                        {{ $studentNames->join(', ') }}
+                                    </p>
                                     <button type="button"
                                             data-add-student
                                             class="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/25 text-white opacity-0 transition hover:bg-white/40 focus:opacity-100 group-hover:opacity-100"
@@ -505,6 +510,19 @@
             if (![...startSelect.options].some((option) => option.value === slot.start)) {
                 startSelect.add(new Option(slot.start, slot.start));
             }
+
+            Array.from(startSelect.options).forEach((option) => {
+                if (!option.value) {
+                    return;
+                }
+
+                const [hours, minutes] = option.value.split(':').map(Number);
+                const allowed = hours * 60 + minutes + (slot.duration ?? 90) <= 16 * 60 + 30;
+
+                option.hidden = !allowed;
+                option.disabled = !allowed;
+            });
+
             startSelect.value = slot.start;
 
             fillHiddenIds('slot-move-ids', slot.ids);

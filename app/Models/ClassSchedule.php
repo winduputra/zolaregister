@@ -20,7 +20,13 @@ class ClassSchedule extends Model
     public const DEFAULT_DURATION_MINUTES = 90;
 
     /**
+     * The tutoring day ends at 16:30; no class may finish later.
+     */
+    public const DAY_END_MINUTES = 16 * 60 + 30;
+
+    /**
      * Half-hour slots available for class start time (24-hour format).
+     * 15:30 is the latest start because the shortest class lasts 60 minutes.
      *
      * @return array<int, string>
      */
@@ -28,10 +34,8 @@ class ClassSchedule extends Model
     {
         $slots = [];
 
-        for ($hour = 7; $hour <= 21; $hour++) {
-            foreach (['00', '30'] as $minute) {
-                $slots[] = sprintf('%02d:%s', $hour, $minute);
-            }
+        for ($minutes = 7 * 60; $minutes <= 15 * 60 + 30; $minutes += 30) {
+            $slots[] = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
         }
 
         return $slots;

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClassSchedule;
 use App\Models\Student;
 use App\Models\Subject;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class StudentController extends Controller
 {
@@ -55,12 +57,28 @@ class StudentController extends Controller
             'subject_id' => 'required|exists:subjects,id',
         ]);
 
-        $student->update(['name' => $validated['name']]);
         $newSubject = Subject::findOrFail($validated['subject_id']);
+        $schedules = $student->classSchedules()->get();
+
+        $conflictingSchedule = $schedules->first(function (ClassSchedule $schedule) use ($newSubject) {
+            $start = Carbon::createFromFormat('H:i', substr($schedule->start_time, 0, 5));
+
+            return ($start->hour * 60 + $start->minute) + $newSubject->duration_minutes > ClassSchedule::DAY_END_MINUTES;
+        });
+
+        if ($conflictingSchedule) {
+            $dayLabel = ClassSchedule::DAYS[$conflictingSchedule->day_of_week] ?? $conflictingSchedule->day_of_week;
+
+            throw ValidationException::withMessages([
+                'subject_id' => 'Perubahan mata pelajaran membuat jadwal hari '.$dayLabel.' pukul '.substr($conflictingSchedule->start_time, 0, 5).' melewati 16:30. Sesuaikan jadwal siswa terlebih dahulu.',
+            ]);
+        }
+
+        $student->update(['name' => $validated['name']]);
         $student->subjects()->sync([$newSubject->id]);
 
         // Keep existing schedules consistent with the new subject and its duration.
-        foreach ($student->classSchedules()->get() as $schedule) {
+        foreach ($schedules as $schedule) {
             $start = Carbon::createFromFormat('H:i', substr($schedule->start_time, 0, 5));
 
             $schedule->update([

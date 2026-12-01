@@ -18,7 +18,7 @@ class ClassScheduleController extends Controller
         $timeSlots = ClassSchedule::timeSlots();
 
         $timelineStart = 7 * 60;
-        $timelineEnd = 23 * 60;
+        $timelineEnd = ClassSchedule::DAY_END_MINUTES;
         $timelineMinutes = $timelineEnd - $timelineStart;
 
         $slotsByDay = [];
@@ -186,7 +186,7 @@ class ClassScheduleController extends Controller
             'day_of_week' => ['required', Rule::in(array_keys(ClassSchedule::DAYS))],
             'start_time' => ['required', 'date_format:H:i', Rule::in(ClassSchedule::timeSlots())],
         ], [
-            'start_time.in' => 'Pilih jam mulai antara 07:00 sampai 21:30 (kelipatan 30 menit).',
+            'start_time.in' => 'Pilih jam mulai antara 07:00 sampai 15:30 (kelipatan 30 menit).',
         ]);
 
         $schedules = ClassSchedule::with('subject')
@@ -262,7 +262,7 @@ class ClassScheduleController extends Controller
             'day_of_week' => ['required', Rule::in(array_keys(ClassSchedule::DAYS))],
             'start_time' => ['required', 'date_format:H:i', Rule::in(ClassSchedule::timeSlots())],
         ], [
-            'start_time.in' => 'Pilih jam mulai antara 07:00 sampai 21:30 (kelipatan 30 menit).',
+            'start_time.in' => 'Pilih jam mulai antara 07:00 sampai 15:30 (kelipatan 30 menit).',
         ]);
 
         $student = Student::with('subjects')->findOrFail($validated['student_id']);
@@ -295,6 +295,12 @@ class ClassScheduleController extends Controller
         if (! $end->isSameDay($start)) {
             throw ValidationException::withMessages([
                 'start_time' => "Jam mulai terlalu malam untuk kelas berdurasi {$durationMinutes} menit.",
+            ]);
+        }
+
+        if ($this->toMinutes($end->format('H:i')) > ClassSchedule::DAY_END_MINUTES) {
+            throw ValidationException::withMessages([
+                'start_time' => 'Kelas harus selesai paling lambat 16:30. Pilih jam mulai lebih awal.',
             ]);
         }
 

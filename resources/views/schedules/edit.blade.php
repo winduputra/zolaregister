@@ -107,7 +107,7 @@
                     </div>
                 </div>
 
-                <p class="mt-2 text-xs text-gray-400">Format 24 jam tanpa AM/PM. Durasi mengikuti mata pelajaran: <span class="font-bold text-gray-600">Mengaji 60 menit</span>, lainnya 90 menit. Jam selesai dihitung otomatis.</p>
+                <p class="mt-2 text-xs text-gray-400">Format 24 jam tanpa AM/PM. Durasi mengikuti mata pelajaran: <span class="font-bold text-gray-600">Mengaji 60 menit</span>, lainnya 90 menit. Kelas terakhir selesai 16:30; jam mulai menyesuaikan durasi mapel.</p>
             </div>
 
             <div class="flex items-center gap-3 pt-2">
@@ -140,9 +140,31 @@
             const startTimeSelect = document.getElementById('start_time');
             const timeRangeDisplay = document.getElementById('time-range-display');
             const durationDisplay = document.getElementById('duration-display');
+            const lastEndMinutes = 16 * 60 + 30;
             let selectedDurationMinutes = defaultDurationMinutes;
 
+            function applyStartTimeLimit() {
+                Array.from(startTimeSelect.options).forEach((option) => {
+                    if (!option.value) {
+                        return;
+                    }
+
+                    const [hours, minutes] = option.value.split(':').map(Number);
+                    const allowed = hours * 60 + minutes + selectedDurationMinutes <= lastEndMinutes;
+
+                    option.hidden = !allowed;
+                    option.disabled = !allowed;
+                });
+
+                const selectedOption = startTimeSelect.options[startTimeSelect.selectedIndex];
+
+                if (selectedOption && selectedOption.disabled) {
+                    startTimeSelect.value = '';
+                }
+            }
+
             function updateTimeRangePreview() {
+                applyStartTimeLimit();
                 const timeValue = startTimeSelect.value;
 
                 if (!timeValue) {
